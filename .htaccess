@@ -4,6 +4,5 @@ ErrorDocument 403 /errores/403.html
 
 # Protege el archivo htaccess
 <files .htaccess>
-order allow,deny
-deny from all
+Require all denied
 </files>

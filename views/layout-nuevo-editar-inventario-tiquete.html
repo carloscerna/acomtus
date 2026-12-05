@@ -1,310 +1,293 @@
- {# Heredando la plantilla principal #}
+{# Heredando la plantilla principal #}
 
 {% extends 'default_layout.html' %}
 
 {% block extraCSS %}
 <style>
-/* mensajes de error para el validate de los form de input*/
- input.error {
+  input.error {
     border-color: #f00 !important;
-}
+  }
 
-small.required {
-    color:#f00;
-}
-  
-/* when not active use specificity to override the !important on border-(color) */
-.nav-tabs .nav-link:not(.active) {
+  small.required {
+    color: #f00;
+  }
+
+  .nav-tabs .nav-link:not(.active) {
     border-color: transparent !important;
-}
+  }
 
-fieldset {
-	/*background-color: rgba(111, 66, 193, 0.3);*/
-	  border-radius: 6px;
+  fieldset.inv-fieldset {
+    background-color: #ffffff;
+    border-radius: 6px;
     border: 1px solid #0080FF;
-    padding: 10px 10px 10px 10px;
-}
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
 
-legend {
-	background-color: #FFFFFF;
-	border: 1.5px solid #0080FF;
-	border-radius: 4px;
-	color: var(--green);
-	font-size: 17px;
-	font-weight: bold;
-	padding: 5px 5px 3px 7px;
-	width: auto;
-}
+  fieldset.inv-fieldset legend {
+    background-color: #FFFFFF;
+    border: 1.5px solid #0080FF;
+    border-radius: 4px;
+    color: var(--green);
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    width: auto;
+  }
+
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 {% endblock %}
 
 {% block javascripts %}
-<!-- JS para esta página. -->
-  <script type="text/JavaScript" src="js/main_nuevo_editar_inventario_tiquete.js"></script>
-  <script type="text/javascript" src="js/plugins/Inputmask-5.x/dist/jquery.inputmask.js"></script>
-<!-- SOLO SCRIPT -->
-<script language="javascript">
-	// VALIDAR LOS ENTER EN EL FORMULARIO.
-$(document).ready(function() {
-// JQuery.Inputmask example.
-var customInputmask = (function() {
-  var config = {
-    extendDefaults: {
-      showMaskOnHover: false,
-      showMaskOnFocus: false
-    },
-    extendDefinitions: {},
-    extendAliases: {
-      'numeric': {
-        radixPoint: '.',
-        groupSeparator: ',',
-        autoGroup: true,
-        placeholder: ''
-      },
-      'currency': {
-        alias: 'numeric',
-        prefix: '$',
-        digits: '*',
-        digitsOptional: true,
-        radixPoint: '.',
-        groupSeparator: ',',
-        autoGroup: true,
-        placeholder: ''
-      },
-      'euro': {
-        alias: 'currency',
-        prefix: '',
-        suffix: ' €',
-        radixPoint: ',',
-        groupSeparator: '',
-        autoGroup: false,
-      },
-      'euroComplex': {
-        alias: 'currency',
-        prefix: '',
-        suffix: ' €',
+<script type="text/javascript" src="js/main_nuevo_editar_inventario_tiquete.js"></script>
+<script type="text/javascript" src="js/plugins/Inputmask-5.x/dist/jquery.inputmask.js"></script>
+<script>
+  $(function () {
+    if (typeof Inputmask !== "undefined") {
+      Inputmask.extendDefaults({
+        showMaskOnHover: false,
+        showMaskOnFocus: false
+      });
+
+      Inputmask.extendAliases({
+        "numeric": {
+          radixPoint: ".",
+          groupSeparator: ",",
+          autoGroup: true,
+          digits: 0,
+          placeholder: ""
+        },
+        "currency": {
+          alias: "numeric",
+          prefix: "$",
+          digits: 5,
+          digitsOptional: true,
+          radixPoint: ".",
+          groupSeparator: ",",
+          autoGroup: true,
+          placeholder: ""
+        }
+      });
+
+      $("[data-inputmask]").inputmask();
+    }
+
+    $("form").on("keypress", "input", function (e) {
+      if (e.which === 13) {
+        e.preventDefault();
+        return false;
       }
-    }
-  };
+    });
 
-  var init = function() {
-    Inputmask.extendDefaults(config.extendDefaults);
-    Inputmask.extendDefinitions(config.extendDefinitions);
-    Inputmask.extendAliases(config.extendAliases);
-    $('[data-inputmask]').inputmask();
-  };
-
-  return {
-    init: init
-  };
-}());
-
-// Initialize app.
-(function() {
-  customInputmask.init();
-}());
-/////////////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////////////
-// EVITAR EL ENTER EN UN FORM.
-  $('form').keypress(function(e){   
-    if(e == 13){
-      return false;
-    }
+    listar_estatus();
+    listar_tiquete_serie();
+    listar_proveedor();
+    listar_tiquete_color();
   });
 
-  $('input').keypress(function(e){
-    if(e.which == 13){
-      return false;
-    }
-  });
-  // Llenas LISTAS DESPLEGABLES.
-      listar_estatus(); // LLENAR CATALOGO ESTATUS.
-      listar_tiquete_serie();  // LLENAR con tabla personal lstpersonal.
-      listar_proveedor(); // LLENAR CATALOGO PROVEEDOR
-      listar_tiquete_color(); // tabla catalogo tiquete color.
-});
+  function limpiarNumeroMask(val) {
+    if (!val) return 0;
+    var limpio = String(val).replace(/[^0-9.-]/g, "");
+    var num = parseFloat(limpio);
+    return isNaN(num) ? 0 : num;
+  }
 
-// Calculo del Total = Tiraje * costo
-function MyCalculo(a) {
-  var tiraje = $('#txtTiraje').val();
-  var costo = $("#txtCosto").val();
-  tiraje = tiraje.replace(/,/g,"");
-  costo = costo.substring(1);
-  console.log(costo);
-  var total = Number(tiraje) * Number(costo);
-  // pasar el valor.
-    $('#txtTotal').val(total);
-}
+  function MyCalculo() {
+    var tiraje = limpiarNumeroMask($("#txtTiraje").val());
+    var costo = limpiarNumeroMask($("#txtCosto").val());
+    var total = tiraje * costo;
+    $("#txtTotal").val(total.toFixed(2));
+  }
 </script>
 {% endblock %}
 
 {% block contenidos %}
-<!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
-    <!-- Content Header (Page header) -->
-    <section class="content-header p-0"  style="background-color: rgb(234, 236, 238);">
-      <div class="container-fluid">
-        <div class="row">
-          <div class="col-sm-6">
-            
-          </div>
-          <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right">
-              <li class="breadcrumb-item"><a href="inventario_tiquete.php" data-toggle="tooltip" data-placement="left" title="Usuarios">Buscar</a></li>
-              <li class="breadcrumb-item active"><label for="iEdicionNuevo">Editar</label></li>
-            </ol>
-          </div>
+  <section class="content-header p-2" style="background-color: rgb(234, 236, 238);">
+    <div class="container-fluid">
+      <div class="row align-items-center">
+        <div class="col-sm-6">
+          <h4 class="m-0 text-dark"><i class="fas fa-boxes mr-1"></i> Gestión de Lote de Tiquetes</h4>
         </div>
-      </div><!-- /.container-fluid -->
-    </section>
-
-  <!-- Main content -->
-    <section class="content">
-     <!-- FORM PRINCIPAL -->
-     <form action="" method="post" id="formUsers" name="formUsers" role="form" enctype="multipart/form-data">
-     <div class="tab-content tab-validate"> <!-- VALIDATE DE TODO EL DIV PARA LOS DIFERENTES INPUT'S -->
-        <!-- INPUT HIDE CONTROLA EL GUARDO DEL REGISTRO..            
-        <input type="hidden" id="accion_buscar" name="accion_buscar" value = "GenerarCodigoNuevo" class="{required:true}">-->            
-        <input type="hidden" id="id_user" name="id_user" value = '{{ id }}'>            
-        <input type="hidden" id="accion" name="accion" value = '{{ accion }}'>            
-        <!-- VARIABLES PARA LA MATRICULA CUANDO SEA NUEVO -->
-      <div class="row">
-        <div class="col-12">
-          <div class="card ">
-            <div class="card-header bg-gradient-navy">
-              <h3 class="card-title">
-                <h3 class="card-title"><i class="fas fa-ticket-alt nav-icon"></i> <label for="txtEdicionNuevo">Edición</label>
-                </h3>
-                
-              </h3>
-            </div>
-            <!-- /.card-header -->
-            <div class="card-body">
-            <!-- Nav tabs -->
-            <div class="container py-2">
-              <ul class="nav nav-tabs border-0" id="myTab" role="tablist">
-                <li class="nav-item">
-                    <a class="nav-link active border border-primary border-bottom-0" id="home-tab" data-toggle="tab" href="#home" role="tab" aria-controls="home" aria-selected="true">Tiquete</a>
-                </li>
-              </ul>
-              <!-- Tab panes -->
-              <div class="tab-content">
-                <div class="tab-pane p-2 active border border-primary" id="home" role="tabpanel" aria-labelledby="home-tab">
-                      <!-- MODAL BODY ROW -->
-                      <div class="modal-body row">
-                        <div class="col-md-12">
-                            <!-- INICIO DEL FORMULARIO -->
-                            <fieldset id="informacion">
-                                <legend>Información General</legend>
-                                <!-- FECHA -->
-                                <div class="form-group row">
-                                  <label class="col-lg-2 col-form-label form-control-label">Estatus</label>
-                                    <div class="col-lg-4">
-                                      <select class="custom-select" id="lstestatus" name="lstestatus"></select>
-                                    </div>
-                                <!-- ESTATUS -->
-                                    <label class="col-lg-2 col-form-label form-control-label">Fecha</label>
-                                    <div class="col-lg-4">
-                                        <input class="form-control" type="date" id="txtFecha" name="txtFecha">
-                                        <input class="form-control" type="hidden" id="year" name="year">
-                                    </div>
-                                </div>
-                                <!-- NOMBRE PROVEEDOR -->
-                                <div class="form-group row">
-                                  <label class="col-lg-3 col-form-label form-control-label">Nombre Proveedor</label>
-                                  <div class="col-lg-9">
-                                    <select class="custom-select" id="lstProveedor" name="lstProveedor"></select>
-                                  </div>
-                                </div>
-                                <!-- SERIE TIQUETE -->
-                                    <div class="form-group row">
-                                      <label class="col-lg-4 col-form-label form-control-label">Serie</label>
-                                      <div class="col-lg-2">
-                                        <select class="custom-select" id="lstTiqueteSerie" name="lstTiqueteSerie">
-                                        </select>
-                                      </div>
-                                <!-- TIRAJE-->
-                                      <label class="col-lg-4 col-form-label form-control-label">Cantidad Tiraje</label>
-                                      <div class="col-lg-2">
-                                           <input class="form-control" type="text" id="txtTiraje" name="txtTiraje"  required="required" data-inputmask="'alias': 'numeric'" onblur="MyCalculo(this.value)">
-                                      </div>
-                                    </div>
-                                <!-- EXISTENCIA INICIAL TIQUETE - N.º INICIO-->
-                                <div class="form-group row">
-                                    <label class="col-lg-4 col-form-label form-control-label">N.º Correlativo Desde </label>
-                                    <div class="col-lg-2">
-                                        <input class="form-control" type="text" id="txtNumeroInicio" name="txtNumeroInicio"  required="required" data-inputmask="'alias': 'numeric'"> 
-                                    </div>
-                                <!-- EXISTENCIA INICIAL TIQUETE-->
-                                  <label class="col-lg-4 col-form-label form-control-label">N.º Correlativo Hasta</label>
-                                  <div class="col-lg-2">
-                                      <input class="form-control" type="text" id="txtNumeroFin" name="txtNumeroFin"  required="required" data-inputmask="'alias': 'numeric'" onblur="MyCalculo(this.value)"> 
-                                  </div>
-                                </div>
-                              </fieldset>
-                                <!-- COSTO  -->
-                              <fieldset>
-                                <legend> Costos $ </legend>
-                                <!-- COSTO TIQUETE -->
-                                    <div class="form-group row">
-                                      <label class="col-lg-2 col-form-label form-control-label">Costo </label>
-                                      <div class="col-lg-2">
-                                        <input class="form-control" type="text" id="txtCosto" name="txtCosto"  required="required"  onblur="MyCalculo(this.value)" data-inputmask="'alias': 'currency'"> 
-                                      </div>
-                                <!-- TOTAL TIRAJE * COSTO -->
-                                  <label class="col-lg-2 col-form-label form-control-label">Total</label>
-                                  <div class="col-lg-2">
-                                      <input class="form-control" type="text" id="txtTotal" name="txtTotal"  required="required" readonly data-inputmask="'alias': 'currency'"> 
-                                  </div>
-                                <!-- VALOR AL PUBLICO $00.00 -->
-                                    <label class="col-lg-2 col-form-label form-control-label">Valor Público</label>
-                                    <div class="col-lg-2">
-                                        <input class="form-control" type="text" id="txtPrecioPublico" name="txtPrecioPublico"  required="required" data-inputmask="'alias': 'currency'"> 
-                                    </div>
-                                  </div>
-                              </fieldset>
-                              <!-- OTROS -->
-                              <fieldset>
-                                <legend> Descripción y Color</legend>
-                                <!-- TIQUETE COLOR -->
-                                <div class="form-group row">
-                                  <label class="col-lg-4 col-form-label form-control-label">Color</label>
-                                    <div class="col-lg-2">
-                                      <select class="custom-select" id="lstTiqueteColor" name="lstTiqueteColor">
-                                      </select>
-                                    </div>
-                                </div>
-                                <!-- DESCRIPCION -->
-                                <div class="form-group row">
-                                  <label class="col-lg-3 col-form-label form-control-label">Descripcion</label>
-                                  <div class="col-lg-9">
-                                    <input class="form-control" type="text" id="txtDescripcion" name="txtDescripcion" maxlength="25" required="required" placeholder="" autocomplete = "off">
-                                  </div>
-                                </div>
-                              </fieldset>
-                            <!-- INICIO DEL FORMULARIO -->
-                        </div>
-                      </div><!-- FIN MODAL BODY INFORMACIÓN GENERAL-->
-                  </div>
-
-              </div> <!-- /.tab-content -->
-            </div> <!-- /.container -->
-            </div> <!-- /.card-body -->
-            <!-- /.card-footer -->
-            <div class="card-footer bg-gradient-cyan">
-               <div class="col d-flex justify-content-center">
-                <input class="btn btn-primary btn" type="submit" value="Guardar" name="Guardar">
-               </div>           
-            </div>
-          </div> <!-- /.card -->
-          </div> <!-- VALIDATE DE TODO EL DIV PARA LOS DIFERENTES INPUT'S -->
-     </form> <!-- fin del form -->            
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right m-0">
+            <li class="breadcrumb-item">
+              <a href="inventario_tiquete.php" data-toggle="tooltip" data-placement="left" title="Volver al inventario">
+                <i class="fas fa-list mr-1"></i> Buscar
+              </a>
+            </li>
+            <li class="breadcrumb-item active">
+              <i class="fas fa-pen mr-1"></i> <label for="iEdicionNuevo" class="m-0">Editar</label>
+            </li>
+          </ol>
         </div>
       </div>
-    </section>
-</div> <!-- /.content-Wrapper, Contains page content. -->
+    </div>
+  </section>
+
+  <section class="content pt-2">
+    <form action="" method="post" id="formUsers" name="formUsers" role="form" enctype="multipart/form-data">
+      <div class="tab-content tab-validate">
+        <input type="hidden" id="id_user" name="id_user" value="{{ id }}">
+        <input type="hidden" id="accion" name="accion" value="{{ accion }}">
+        <input type="hidden" id="year" name="year">
+
+        <div class="card shadow-sm">
+          <div class="card-header bg-gradient-navy">
+            <h3 class="card-title">
+              <i class="fas fa-ticket-alt mr-1"></i> <label for="txtEdicionNuevo" class="m-0">Edición</label>
+            </h3>
+          </div>
+
+          <div class="card-body">
+            <div class="mb-3 bg-light p-2 rounded border">
+              <div class="d-flex justify-content-between small font-weight-bold text-muted mb-1">
+                <span id="EstadoProcesoForm">Formulario listo</span>
+                <span>Progreso de operación</span>
+              </div>
+              <div class="progress" style="height: 8px;">
+                <div id="BarraProcesoForm" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
+            </div>
+
+            <ul class="nav nav-tabs border-0" id="myTab" role="tablist">
+              <li class="nav-item">
+                <a class="nav-link active border border-primary border-bottom-0" id="home-tab" data-toggle="tab" href="#home" role="tab" aria-controls="home" aria-selected="true">
+                  <i class="fas fa-ticket-alt mr-1 text-primary"></i> Tiquete
+                </a>
+              </li>
+            </ul>
+
+            <div class="tab-content">
+              <div class="tab-pane p-3 active border border-primary rounded-bottom" id="home" role="tabpanel" aria-labelledby="home-tab">
+                <fieldset id="informacion" class="inv-fieldset">
+                  <legend><i class="fas fa-info-circle mr-1"></i> Información General</legend>
+
+                  <div class="form-group row align-items-center">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="lstestatus">
+                      <i class="fas fa-toggle-on text-success mr-1"></i> Estatus
+                    </label>
+                    <div class="col-lg-4">
+                      <select class="custom-select" id="lstestatus" name="lstestatus"></select>
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtFecha">
+                      <i class="fas fa-calendar-alt text-info mr-1"></i> Fecha
+                    </label>
+                    <div class="col-lg-4">
+                      <input class="form-control" type="date" id="txtFecha" name="txtFecha">
+                    </div>
+                  </div>
+
+                  <div class="form-group row align-items-center">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="lstProveedor">
+                      <i class="fas fa-truck text-primary mr-1"></i> Proveedor
+                    </label>
+                    <div class="col-lg-10">
+                      <select class="custom-select" id="lstProveedor" name="lstProveedor"></select>
+                    </div>
+                  </div>
+
+                  <div class="form-group row align-items-center">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="lstTiqueteSerie">
+                      <i class="fas fa-barcode text-dark mr-1"></i> Serie
+                    </label>
+                    <div class="col-lg-4">
+                      <select class="custom-select" id="lstTiqueteSerie" name="lstTiqueteSerie"></select>
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtTiraje">
+                      <i class="fas fa-layer-group text-warning mr-1"></i> Cantidad Tiraje
+                    </label>
+                    <div class="col-lg-4">
+                      <input class="form-control num-tabular text-right" type="text" id="txtTiraje" name="txtTiraje" required="required" data-inputmask="'alias': 'numeric'" onblur="MyCalculo()">
+                    </div>
+                  </div>
+
+                  <div class="form-group row align-items-center mb-0">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtNumeroInicio">
+                      <i class="fas fa-sort-numeric-down text-secondary mr-1"></i> Correlativo Desde
+                    </label>
+                    <div class="col-lg-4">
+                      <input class="form-control num-tabular text-right" type="text" id="txtNumeroInicio" name="txtNumeroInicio" required="required" data-inputmask="'alias': 'numeric'">
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtNumeroFin">
+                      <i class="fas fa-sort-numeric-up text-secondary mr-1"></i> Correlativo Hasta
+                    </label>
+                    <div class="col-lg-4">
+                      <input class="form-control num-tabular text-right" type="text" id="txtNumeroFin" name="txtNumeroFin" required="required" data-inputmask="'alias': 'numeric'" onblur="MyCalculo()">
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset class="inv-fieldset">
+                  <legend><i class="fas fa-dollar-sign mr-1"></i> Costos y Precio $</legend>
+
+                  <div class="form-group row align-items-center mb-0">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtCosto">
+                      <i class="fas fa-coins text-warning mr-1"></i> Costo
+                    </label>
+                    <div class="col-lg-2">
+                      <input class="form-control num-tabular text-right" type="text" id="txtCosto" name="txtCosto" required="required" onblur="MyCalculo()" data-inputmask="'alias': 'currency'">
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtTotal">
+                      <i class="fas fa-calculator text-info mr-1"></i> Total
+                    </label>
+                    <div class="col-lg-2">
+                      <input class="form-control num-tabular text-right bg-light font-weight-bold" type="text" id="txtTotal" name="txtTotal" required="required" readonly data-inputmask="'alias': 'currency'">
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtPrecioPublico">
+                      <i class="fas fa-tag text-success mr-1"></i> Valor Público
+                    </label>
+                    <div class="col-lg-2">
+                      <input class="form-control num-tabular text-right" type="text" id="txtPrecioPublico" name="txtPrecioPublico" required="required" data-inputmask="'alias': 'currency'">
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset class="inv-fieldset mb-0">
+                  <legend><i class="fas fa-palette mr-1"></i> Descripción y Color</legend>
+
+                  <div class="form-group row align-items-center">
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="lstTiqueteColor">
+                      <i class="fas fa-fill-drip text-danger mr-1"></i> Color
+                    </label>
+                    <div class="col-lg-4">
+                      <select class="custom-select" id="lstTiqueteColor" name="lstTiqueteColor"></select>
+                    </div>
+
+                    <label class="col-lg-2 col-form-label font-weight-bold" for="txtDescripcion">
+                      <i class="fas fa-align-left text-primary mr-1"></i> Descripción
+                    </label>
+                    <div class="col-lg-4">
+                      <input class="form-control" type="text" id="txtDescripcion" name="txtDescripcion" maxlength="25" required="required" autocomplete="off">
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer bg-gradient-cyan">
+            <div class="d-flex justify-content-center">
+              <button class="btn btn-primary" type="submit" name="Guardar" id="btnGuardarInventario">
+                <i class="fas fa-save mr-1"></i> Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>
 {% endblock %}
 
 {% block loginUser %}
-<!--	{% include 'layout-login-user.html' %} -->
+<!-- {% include 'layout-login-user.html' %} -->
 {% endblock %}

@@ -2,145 +2,144 @@
 var id_ = 0;
 var NIE = 0;
 var tabla = "";
-$(function(){ // iNICIO DEL fUNCTION.
-///////////////////////////////////////////////////////////////////////////////
-// FUNCION QUE CARGA LA TABLA COMPLETA CON LOS REGISTROS
-///////////////////////////////////////////////////////////////////////////////
-		$(document).ready(function(){
 
-		});		
-///////////////////////////////////////////////////////////////////////////////
-//	FUNCION LISTAR BUSQUEDA DE LOS REGISTROS
-///////////////////////////////////////////////////////////////////////////////
-// Escribir la fecha actual.
-var now = new Date();                
-var day = ("0" + now.getDate()).slice(-2);
-var month = ("0" + (now.getMonth() + 1)).slice(-2);
-var year = now.getFullYear();
+$(function () {
+  if ($.fn.tooltip) {
+    $('[data-toggle="tooltip"]').tooltip();
+  }
 
-var today = now.getFullYear()+"-"+(month)+"-"+(day) ;
-$('#FechaProduccion').val(today);
-///////////////////////////////////////////////////////////////////////////////
-//	FUNCION que al dar clic buscar el registro para posterior mente abri una
-// 	PRODUCCION BUSCAR POR FECHA.
-///////////////////////////////////////////////////////////////////////////////	  
+  // Escribir la fecha actual.
+  var now = new Date();
+  var day = ("0" + now.getDate()).slice(-2);
+  var month = ("0" + (now.getMonth() + 1)).slice(-2);
+  var today = now.getFullYear() + "-" + month + "-" + day;
+  $("#FechaProduccion").val(today);
 
-$('#goBuscarProduccion').on( 'click', function () {
-	$("#NumeroCorrelativo").val('');
-		BuscarProduccionPorFecha();
-});
-///////////////////////////////////////////////////////////////////////////////
-// CUANDO CAMBIA LA FECHA. BUSCAR LA PRODUCCIÓN EN LA TABLA
-/// EVENTOS JQUERY IMPRIMIR TODA LA PRODUCCIÓN O POR RANGO.
-///////////////////////////////////////////////////////////////////////////////	  
-$("#NumeroCorrelativo").on('keyup', function (e) {
-	var keycode = e.keyCode || e.which;
-      if (keycode == 13) {
-		// Limpiar datos
-		codigo_produccion = $('#NumeroCorrelativo').val();
-		fecha = $("#FechaProduccion").val();
-		imprimir = "todos";
-		// Ejecutar Informe
-			varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion="+codigo_produccion+"&fecha="+fecha;
-		// Ejecutar la función abre otra pestaña.
-			AbrirVentana(varenviar);   
-      }
+  // Buscar producción por fecha
+  $("#goBuscarProduccion").on("click", function () {
+    $("#NumeroCorrelativo").val("");
+    BuscarProduccionPorFecha();
   });
-///////////////////////////////////////////////////////////////////////////////
-// CUANDO CAMBIA LA FECHA. BUSCAR LA PRODUCCIÓN EN LA TABLA
-/// EVENTOS JQUERY IMPRIMIR TODA LA PRODUCCIÓN O POR RANGO.
-///////////////////////////////////////////////////////////////////////////////	  
-$("#goImprimirProduccionCompleta").on('click', function (e) {
-   // Información de la Página 1.   IMPRIMIR TODO LA PRODUCCIÓN.                            
-   $("#NumeroCorrelativo").val('');
-   codigo_produccion = $('#NumeroCorrelativo').val();
-		fecha = $("#FechaProduccion").val();
-		imprimir = "todos";
-		// Ejecutar Informe
-			varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion="+codigo_produccion+"&fecha="+fecha;
-		// Ejecutar la función abre otra pestaña.
-			AbrirVentana(varenviar);   
+
+  // Al cambiar la fecha, limpiar tabla previa para evitar confusión visual
+  $("#FechaProduccion").on("change", function () {
+    $("#listadoOk").empty();
+    $("#ProduccionTabla").hide();
   });
-  ///////////////////////////////////////////////////////////////////////////////	  
-  // 	reportres producción COMPLETA
-  //////////////////////////////////////////////////////////////////////////////
-$("#goImprmirProduccion").on('click', function (e) {
-	fecha = $("#FechaProduccion").val();	  
-	// Ejecutar Informe
-		varenviar = "/acomtus/php_libs/reportes/Produccion/Completa.php?fecha="+fecha;
-	// Ejecutar la función abre otra pestaña.
-		AbrirVentana(varenviar);   
-   });
-///////////////////////////////////////////////////////////////////////////////	  
-// BLOQUE EXTRAER INFORMACIÓN DEL REGISTROS (PRODUCCION ASIGNADO)
-$('body').on('click','#TablaProduccion a',function (e){
-	e.preventDefault();
-// DATA-ACCION Y HREF
-	codigo_produccion = $(this).attr('href');
-	//alert(codigo_produccion);
-	accionAsignacion = $(this).attr('data-accion');
-	//alert(Id_Editar_Eliminar+" "+accionAsignacion);
-// EDTIAR REGISTRO.
-	if(accionAsignacion  == 'ProduccionImprimir'){
-		// Limpiar datos
-		fecha = $("#FechaProduccion").val();
-		imprimir = "todos";
-		// Ejecutar Informe
-			varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion="+codigo_produccion+"&fecha="+fecha+"&imprimir="+imprimir;
-		// Ejecutar la función abre otra pestaña.
-			AbrirVentana(varenviar);   
-	}
+
+  // Imprimir por número correlativo, rango o lista al presionar Enter
+  $("#NumeroCorrelativo").on("keyup", function (e) {
+    var keycode = e.keyCode || e.which;
+    if (keycode === 13) {
+      var codigo_produccion = $.trim($("#NumeroCorrelativo").val());
+      var fecha = $("#FechaProduccion").val();
+      var varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion=" + encodeURIComponent(codigo_produccion) + "&fecha=" + encodeURIComponent(fecha);
+      AbrirVentana(varenviar);
+    }
+  });
+
+  // Imprimir toda la producción de la fecha seleccionada
+  $("#goImprimirProduccionCompleta").on("click", function () {
+    $("#NumeroCorrelativo").val("");
+    var codigo_produccion = $("#NumeroCorrelativo").val();
+    var fecha = $("#FechaProduccion").val();
+    var varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion=" + encodeURIComponent(codigo_produccion) + "&fecha=" + encodeURIComponent(fecha);
+    AbrirVentana(varenviar);
+  });
+
+  // Reporte de producción completa
+  $("#goImprmirProduccion").on("click", function () {
+    var fecha = $("#FechaProduccion").val();
+    var varenviar = "/acomtus/php_libs/reportes/Produccion/Completa.php?fecha=" + encodeURIComponent(fecha);
+    AbrirVentana(varenviar);
+  });
+
+  // Imprimir registro individual desde la tabla
+  $("body").on("click", "#TablaProduccion a", function (e) {
+    e.preventDefault();
+    var codigo_produccion = $(this).attr("href");
+    var accionAsignacion = $(this).attr("data-accion");
+
+    if (accionAsignacion === "ProduccionImprimir") {
+      var fecha = $("#FechaProduccion").val();
+      var imprimir = "todos";
+      var varenviar = "/acomtus/php_libs/reportes/Produccion/TiqueteTodos.php?codigo_produccion=" + encodeURIComponent(codigo_produccion) + "&fecha=" + encodeURIComponent(fecha) + "&imprimir=" + encodeURIComponent(imprimir);
+      AbrirVentana(varenviar);
+    }
+  });
 });
 
-
-
-});	// final de FUNCTION.
-///////////////////////////////////////////////////////////////			
-// Inicio del Ajax. Buscar, Actualizar Producción Devolución e Ingreso.
-///////////////////////////////////////////////////////////////
+// Inicio del Ajax. Buscar producción por fecha.
 function BuscarProduccionPorFecha() {
-	// Variables accion para guardar datos.
-		var fecha = $("#FechaProduccion").val();
-		$("#NumeroCorrelativo").val('');
-		accion_buscar = "BuscarProduccionPorRuta";
-	/// BUSCAR SI EXISTE PRODUCCIÓN ENLA FECHA DIGITADA.	
-		$.ajax({
-			beforeSend: function(){
-				$('#listadoOk').empty();
-			},
-			cache: false,
-			type: "POST",
-			dataType: "json",
-			url:"php_libs/soporte/ProduccionImprimir.php",
-			data:"accion_buscar=" + accion_buscar + "&fecha=" + fecha,
-			success: function(response){
-			// VERIFICAR SI HAY DATOS EN LA DATA.
-				if(response.respuesta == true){
-					// focus
-						$("#FechaProduccion").focus().select();
-					// vAR DATA
-						toastr["success"](response.mensaje, "Sistema");
-					// RELLENAR TABLA.
-						$('#listadoOk').append(response.contenido);
-					// cambiar el valor del ingreso.
-						$("label[for='LblProduccionesTotal']").text('Total Produccion: ' + response.totalProduccion);
-					// Mostrar fieldset
-						$("#ProduccionTabla").show();
-				}
-			},	// DATA.
-		});
-	}	// function BuscarProduccionPorFecha()
+  var fecha = $("#FechaProduccion").val();
+  var $btnBuscar = $("#goBuscarProduccion");
+  var $tbody = $("#listadoOk");
 
-// ABRE OTRA PESTAÑA	
-function AbrirVentana(url)
-{
-    window.open(url, '_blank');
-    return false;
+  $("#NumeroCorrelativo").val("");
+
+  if (!fecha) {
+    if (typeof toastr !== "undefined") {
+      toastr["warning"]("Seleccione una fecha válida.", "Sistema");
+    }
+    $("#FechaProduccion").focus();
+    return;
+  }
+
+  $.ajax({
+    beforeSend: function () {
+      $btnBuscar.prop("disabled", true).html('<i class="fas fa-spinner fa-spin"></i>');
+      $tbody.html('<tr><td colspan="8" class="text-center text-muted py-2">Buscando registros...</td></tr>');
+    },
+    cache: false,
+    type: "POST",
+    dataType: "json",
+    url: "php_libs/soporte/ProduccionImprimir.php",
+    data: {
+      accion_buscar: "BuscarProduccionPorRuta",
+      fecha: fecha
+    },
+    success: function (response) {
+      $tbody.empty();
+
+      if (response && response.respuesta == true) {
+        if (typeof toastr !== "undefined") {
+          toastr["success"](response.mensaje, "Sistema");
+        }
+        $tbody.append(response.contenido);
+        $("label[for='LblProduccionesTotal']").text("Total Produccion: " + response.totalProduccion);
+        $("#ProduccionTabla").slideDown(150);
+        $("#FechaProduccion").focus().select();
+      } else {
+        $("label[for='LblProduccionesTotal']").text("Total Produccion: 0");
+        $("#ProduccionTabla").hide();
+        if (typeof toastr !== "undefined") {
+          var msg = (response && response.mensaje) ? response.mensaje : "No se encontraron producciones para la fecha seleccionada.";
+          toastr["info"](msg, "Sistema");
+        }
+      }
+    },
+    error: function () {
+      $tbody.empty();
+      $("#ProduccionTabla").hide();
+      if (typeof toastr !== "undefined") {
+        toastr["error"]("Error al consultar la producción.", "Sistema");
+      }
+    },
+    complete: function () {
+      $btnBuscar.prop("disabled", false).html('<i class="fal fa-file-search"></i>');
+    }
+  });
 }
-///////////////////////////////////////////////////////////////////////////////
-//	FUNCION PARA CAMBIAR LA FORMA DE BUSQUEDA
+
+// Abre otra pestaña
+function AbrirVentana(url) {
+  window.open(url, "_blank");
+  return false;
+}
+
+// Búsqueda global si se usa DataTable sobre #TablaProduccion
 function filterGlobal() {
-    $('#listado').DataTable().search(
-        $('#global_filter').val(),
-    ).draw();
+  if ($.fn.DataTable && $.fn.DataTable.isDataTable("#TablaProduccion")) {
+    $("#TablaProduccion").DataTable().search($("#global_filter").val()).draw();
+  }
 }

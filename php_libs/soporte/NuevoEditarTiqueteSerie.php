@@ -1,283 +1,215 @@
 <?php
-//session_name('demoUI');
-//session_start();
-// limpiar cache.
 clearstatcache();
-// Script para ejecutar AJAX
-// cambiar a utf-8.
-header("Content-Type: text/html;charset=iso-8859-1");
-// Insertar y actualizar tabla de usuarios
-sleep(0);
+header("Content-Type: application/json; charset=UTF-8");
+date_default_timezone_set('America/El_Salvador');
 
-// Inicializamos variables de mensajes y JSON
 $respuestaOK = false;
-$mensajeError = "No se puede ejecutar la aplicaci�n";
+$mensajeError = "No se puede ejecutar la aplicación.";
 $contenidoOK = "";
-$lista = "";
-$arreglo = array();
 $datos = array();
-$fila_array = 0;
-// ruta de los archivos con su carpeta
-    $path_root=trim($_SERVER['DOCUMENT_ROOT']);
-    
-// Incluimos el archivo de funciones y conexi�n a la base de datos
 
-include($path_root."/acomtus/includes/mainFunctions_conexion.php");
+$path_root = trim($_SERVER['DOCUMENT_ROOT']);
+include($path_root . "/acomtus/includes/mainFunctions_conexion.php");
 
-// Validar conexi�n con la base de datos
-if($errorDbConexion == false){
-	// Validamos qe existan las variables post
-	if(isset($_POST) && !empty($_POST)){
-		if(!empty($_POST['accion_buscar'])){
-			$_POST['accion'] = $_POST['accion_buscar'];
-		}
-		// Verificamos las variables de acci�n
-		switch ($_POST['accion']) {
-		case 'BuscarPorId':
-			$id_x = trim($_POST['id_x']);
-				// Armamos el query.
-				$query = "SELECT it.id_, it.fecha, it.codigo_proveedor, it.codigo_serie, it.tiraje, it.numero_inicio, it.numero_fin, it.descripcion, it.codigo_estatus, it.codigo_tiquete_color,
-							it.costo, it.total, it.precio_publico,
-							cat_s_t.descripcion as nombre_serie,
-                            cat_est.descripcion as nombre_estatus,
-							cat_p.nombre as nombre_proveedor
-							FROM inventario_tiquete it
-							INNER JOIN catalogo_tiquete_serie cat_s_t ON cat_s_t.id_ = it.codigo_serie
-							INNER JOIN catalogo_estatus cat_est ON cat_est.codigo = it.codigo_estatus
-							INNER JOIN proveedores cat_p ON cat_p.id_ = it.codigo_proveedor
-                                WHERE it.id_ = " . $id_x
-						;
-				// Ejecutamos el Query.
-				$consulta = $dblink -> query($query);
-				// Validar si hay registros.
-				if($consulta -> rowCount() != 0){
-					$respuestaOK = true;
-					$num = 0;
-					// convertimos el objeto
-					while($listado = $consulta -> fetch(PDO::FETCH_BOTH))
-					{
-                        // Nombres de los campos de la tabla.
-                            $fecha = trim($listado['fecha']);
-							$codigo_proveedor = trim($listado['codigo_proveedor']);
-							$codigo_serie = trim($listado['codigo_serie']);
-							$tiraje = trim($listado['tiraje']);
-							$numero_inicio = trim($listado['numero_inicio']);
-							$numero_fin = trim($listado['numero_fin']);
-							$descripcion = trim($listado['descripcion']);
-							$codigo_estatus = trim($listado['codigo_estatus']);
-							$codigo_tiquete_color = trim($listado['codigo_tiquete_color']);
-						//
-							$costo = trim($listado['costo']);
-							$total = trim($listado['total']);
-							$precio_publico = trim($listado['precio_publico']);
-							
-                        // Rellenando la array.
-                            $datos[$fila_array]["fecha"] = $fecha;
-							$datos[$fila_array]["codigo_proveedor"] = $codigo_proveedor;
-							$datos[$fila_array]["codigo_serie"] = $codigo_serie;
-							$datos[$fila_array]["codigo_tiquete_color"] = $codigo_tiquete_color;
-							$datos[$fila_array]["tiraje"] = $tiraje;
-							$datos[$fila_array]["numero_inicio"] = $numero_inicio;
-							$datos[$fila_array]["numero_fin"] = $numero_fin;
-							$datos[$fila_array]["codigo_estatus"] = $codigo_estatus;
-							$datos[$fila_array]["descripcion"] = $descripcion;
-						//
-							$datos[$fila_array]["costo"] = $costo;
-							$datos[$fila_array]["total"] = $total;
-							$datos[$fila_array]["precio_publico"] = $precio_publico;
-					}
-					$mensajeError = "Si Registro";
-				}
-				else{
-					$respuestaOK = true;
-					$contenidoOK = '';
-					$mensajeError =  'No Registro';
-				}
-			break;
-
-			case 'AgregarNuevo':		
-				// armar variables.
-				// TABS-1
-				$year =trim($_POST['year']);
-				// VALIDAR LA FECHA.
-					$fecha = trim($_POST['txtFecha']);
-					$fechas = explode("-",$fecha);
-					$dia = $fechas[2];
-					$mes = $fechas[1];
-					$ann = $fechas[0];
-					
-					if(checkdate($mes, $dia, $ann)){
-					//echo "fecha valida";
-					}else{
-					//echo "fecha no válida";
-						$mensajeError = "Fecha No Válida $dia . $mes . $ann";
-                        	break;
-					}
-				//
-                $codigo_proveedor = trim($_POST['lstProveedor']);
-				$codigo_serie = trim($_POST['lstTiqueteSerie']);
-				//
-				$tiraje = intval(str_replace(",","",$_POST['txtTiraje']));
-				$numero_inicio = intval(str_replace(",","",$_POST['txtNumeroInicio']));
-				$numero_fin = intval(str_replace(",","",$_POST['txtNumeroFin']));
-				//
-				$costo = preg_replace("/[$,]/","",trim($_POST['txtCosto']));
-				$total = preg_replace("/[$,]/","",trim($_POST['txtTotal']));
-				$precio_publico = preg_replace("/[$,]/","",trim($_POST['txtPrecioPublico']));
-				///////////////////////////////////////////////////////////////////////////////////////
-					// validar dese y hasta en asignado. a < 0.
-					if($numero_inicio < 0 or $numero_fin < 0 or $tiraje < 0 or $costo < 0 or $precio_publico < 0){
-						$mensajeError = "Tiraje, Número Inicio, Fin, Costo, Precio Público |  No pueden ser Menor a 0.";
-						break;
-					}
-				// validar dese y hasta en asignado. a < 0.
-				if($numero_inicio > $numero_fin){
-					$mensajeError = "Número Inicio no puede ser mayor a Número Fin | Inventario.";
-					break;
-				}
-				// tiraja = correlativo hasta.
-				if($tiraje != $numero_fin){
-					$mensajeError = "Tiraje y Número Inicio Tienen Que ser Iguales | Inventario.";
-					break;
-				}
-				///////////////////////////////////////////////////////////////////////////////////////
-				///////////////////////////////////////////////////////////////////////////////////////
-				//
-				$descripcion = trim($_POST['txtDescripcion']);
-				$codigo_estatus = trim($_POST['lstestatus']);
-				$codigo_tiquete_color = trim($_POST['lstTiqueteColor']);	
-                    // validar la Tiraje.
-                        if(!is_integer($tiraje)){
-                            $mensajeError = "Existencia Inicial, tiene que ser un Número Entero.";
-                                break;
-						}
-				// validar que la serie no exista para el presente año.
-					$query_year = "SELECT *	FROM inventario_tiquete
-									WHERE extract(YEAR FROM fecha) = '$year' and codigo_serie = '$codigo_serie' and codigo_tiquete_color = '$codigo_tiquete_color'";
-					// Ejecutamos el query
-					$consulta = $dblink -> query($query_year);
-					// Validar si hay registros.
-						if($consulta -> rowCount() != 0){
-							$mensajeError = "La Serie Ya fue creada para el Año " . $year;
-							$contenidoOK = '';
-						break;
-						}
-					// Query
-					$query = "INSERT INTO inventario_tiquete (fecha, codigo_proveedor, codigo_serie, tiraje, numero_inicio, numero_fin, descripcion, codigo_estatus, costo, total, precio_publico, existencia, codigo_tiquete_color)
-						VALUES ('$fecha','$codigo_proveedor','$codigo_serie','$tiraje','$numero_inicio','$numero_fin','$descripcion','$codigo_estatus','$costo','$total','$precio_publico','$tiraje', '$codigo_tiquete_color')";
-					// Ejecutamos el query
-						$resultadoQuery = $dblink -> query($query);              
-                        ///////////////////////////////////////////////////////////////////////////////////////
-                        ///////////////////////////////////////////////////////////////////////////////////////
-					if($resultadoQuery == true){
-						$respuestaOK = true;
-						$mensajeError = "Se ha agregado el registro correctamente";
-						$contenidoOK = '';
-					}
-					else{
-						$mensajeError = "No se puede guardar el registro en la base de datos ";
-					}
-			break;
-			
-			case 'EditarRegistro':
-                //$fecha = trim($_POST['txtFecha']);
-                //$codigo_proveedor = trim($_POST['lstProveedor']);
-				//$tiraje = $_POST['txtTiraje'];
-				//$tiraje = intval(str_replace(",","",$tiraje));
-				//$numero_inicio = $_POST['txtNumeroInicio'];
-				//$numero_inicio = intval(str_replace(",","",$numero_inicio));
-
-				//$numero_fin = $_POST['txtNumeroFin'];
-				//$numero_fin = intval(str_replace(",","",$numero_fin));
-				$descripcion = trim($_POST['txtDescripcion']);
-				$codigo_estatus = trim($_POST['lstestatus']);	
-				//
-				$costo = trim($_POST['txtCosto']);
-				$costo = str_replace("$","",$costo);
-				$total = trim($_POST['txtTotal']);
-				$total = str_replace("$","",$total);
-				$total = str_replace(",","",$total);
-				$precio_publico = $_POST['txtPrecioPublico'];
-				$precio_publico = str_replace("$","",$precio_publico);
-                // validar la existencia inicial
-               /* if(!is_int($tiraje)){
-                    $mensajeError = "Existencia Inicial, tiene que ser un Número Entero.";
-                        break;
-				}*/
-               	$query_ = sprintf("UPDATE inventario_tiquete SET descripcion = '%s', costo = '%s', total = '%s', precio_publico = '%s', codigo_estatus = '%s'
-						WHERE id_ = %d",
-						$descripcion, $costo, $total, $precio_publico, $codigo_estatus,
-							$_POST['id_user']);	/*
-                $query_ = sprintf("UPDATE inventario_tiquete SET fecha = '%s', codigo_proveedor  = '%s', codigo_serie = '%s', tiraje = '%s', numero_inicio = '%s', numero_fin = '%s', descripcion = '%s', codigo_estatus = '%s',
-						costo = '%s', total = '%s', precio_publico = '%s'
-						WHERE id_ = %d",
-						$fecha, $codigo_proveedor, $codigo_serie, $tiraje, $numero_inicio, $numero_fin, $descripcion, $codigo_estatus,
-						$costo, $total, $precio_publico,
-							$_POST['id_user']);	*/
-                        
-                // Ejecutamos el query guardar los datos en la tabla alumno..
-                    $resultadoQuery = $dblink -> query($query_);				
-
-					if($resultadoQuery == true){
-						$respuestaOK = true;
-						$mensajeError = "Se ha Actualizado el registro correctamente";
-						$contenidoOK = $query_;
-					}
-					else{
-						$mensajeError = "No se puede Actualizar el registro en la base de datos ";
-						$contenidoOK = $query_;
-					}
-			break;
-		
-			case 'EliminarRegistro':
-				$nombre = trim($_POST['nombre']);
-				// COMPARAR QUE ELUSUARIO ROOT NO PUEDA SER ELIMINADO.
-				if($nombre == 'root'){
-					$mensajeError = "El Usuario <b> root </b> no se puede Eliminar";
-						break;
-				}
-				// Armamos el query
-				$query = "DELETE FROM  WHERE id_usuario = $_POST[id_user]";
-
-				// Ejecutamos el query
-				//	$count = $dblink -> exec($query);
-				
-				// Validamos que se haya actualizado el registro
-				if($count != 0){
-					$respuestaOK = true;
-					$mensajeError = 'Se ha Eliminado '.$count.' Registro(s).';
-
-					$contenidoOK = '';
-
-				}else{
-					$mensajeError = 'No se ha eliminado el registro';
-				}
-			break;
-
-            
-            
-			
-            default:
-				$mensajeError = 'Esta acción no se encuentra disponible';
-			break;
-		}
-	}
-	else{
-		$mensajeError = 'No se puede ejecutar la aplicación';}
+function limpiarDecimal($val)
+{
+    $limpio = preg_replace('/[^0-9.-]/', '', (string)$val);
+    return is_numeric($limpio) ? (float)$limpio : 0.0;
 }
-else{
-	$mensajeError = 'No se puede establecer conexión con la base de datos';}
-// Salida de la Array con JSON.
-	if($_POST["accion"] === "" or $_POST["accion"] === "BuscarTodosCodigo"){
-		echo json_encode($arreglo);	
-	}elseif($_POST["accion"] === "BuscarCodigo" or $_POST["accion"] === "GenerarCodigoNuevo" or $_POST["accion"] === "BuscarPorId"){
-		echo json_encode($datos);
-		}
-	else{
-		// Armamos array para convertir a JSON
-		$salidaJson = array("respuesta" => $respuestaOK,
-			"mensaje" => $mensajeError,
-			"contenido" => $contenidoOK);
-		echo json_encode($salidaJson);
-	}
-?>
+
+function limpiarEntero($val)
+{
+    $limpio = preg_replace('/[^0-9]/', '', (string)$val);
+    return ($limpio !== '') ? (int)$limpio : 0;
+}
+
+$accion = '';
+if (isset($_POST) && !empty($_POST)) {
+    if (!empty($_POST['accion_buscar'])) {
+        $accion = trim((string)$_POST['accion_buscar']);
+    } elseif (!empty($_POST['accion'])) {
+        $accion = trim((string)$_POST['accion']);
+    }
+}
+
+if ($errorDbConexion == false && $accion !== '') {
+    switch ($accion) {
+        case 'BuscarPorId':
+            $id_x = limpiarEntero($_POST['id_x'] ?? 0);
+            if ($id_x <= 0) {
+                $mensajeError = "ID de inventario inválido.";
+                break;
+            }
+
+            $query = "SELECT it.id_, it.fecha, it.codigo_proveedor, it.codigo_serie,
+                             it.tiraje, it.numero_inicio, it.numero_fin, it.existencia,
+                             btrim(it.descripcion) AS descripcion, it.codigo_estatus,
+                             it.codigo_tiquete_color, it.costo, it.total, it.precio_publico
+                      FROM inventario_tiquete it
+                      WHERE it.id_ = :id_inv";
+            $stmt = $dblink->prepare($query);
+            $stmt->execute([':id_inv' => $id_x]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (!empty($rows)) {
+                $respuestaOK = true;
+                $datos = $rows;
+                $mensajeError = "Registro encontrado.";
+            } else {
+                $respuestaOK = true;
+                $mensajeError = "No se encontró el registro.";
+            }
+            break;
+
+        case 'AgregarNuevo':
+            $fecha = trim((string)($_POST['txtFecha'] ?? ''));
+            $partes_fecha = explode('-', $fecha);
+            if (count($partes_fecha) !== 3 || !checkdate((int)$partes_fecha[1], (int)$partes_fecha[2], (int)$partes_fecha[0])) {
+                $mensajeError = "Fecha no válida.";
+                break;
+            }
+            $ann = (int)$partes_fecha[0];
+
+            $codigo_proveedor = limpiarEntero($_POST['lstProveedor'] ?? 0);
+            $codigo_serie = limpiarEntero($_POST['lstTiqueteSerie'] ?? 0);
+            $codigo_tiquete_color = limpiarEntero($_POST['lstTiqueteColor'] ?? 0);
+            $codigo_estatus = trim((string)($_POST['lstestatus'] ?? '01'));
+            $descripcion = trim((string)($_POST['txtDescripcion'] ?? ''));
+
+            $tiraje = limpiarEntero($_POST['txtTiraje'] ?? 0);
+            $numero_inicio = limpiarEntero($_POST['txtNumeroInicio'] ?? 0);
+            $numero_fin = limpiarEntero($_POST['txtNumeroFin'] ?? 0);
+
+            $costo = limpiarDecimal($_POST['txtCosto'] ?? 0);
+            $total = limpiarDecimal($_POST['txtTotal'] ?? 0);
+            $precio_publico = limpiarDecimal($_POST['txtPrecioPublico'] ?? 0);
+
+            if ($tiraje <= 0 || $numero_inicio <= 0 || $numero_fin <= 0 || $costo < 0 || $precio_publico < 0) {
+                $mensajeError = "Tiraje, correlativos, costo y precio público deben ser válidos y no negativos.";
+                break;
+            }
+
+            if ($numero_inicio > $numero_fin) {
+                $mensajeError = "El correlativo Desde no puede ser mayor que Hasta.";
+                break;
+            }
+
+            $rango_tiquetes = ($numero_fin - $numero_inicio) + 1;
+            if ($tiraje > $rango_tiquetes) {
+                $mensajeError = "El tiraje (" . $tiraje . ") no puede superar el rango de correlativos (" . $rango_tiquetes . ").";
+                break;
+            }
+
+            if ($total <= 0) {
+                $total = round($tiraje * $costo, 2);
+            }
+
+            $stmt_dup = $dblink->prepare(
+                "SELECT COUNT(*) FROM inventario_tiquete
+                 WHERE EXTRACT(YEAR FROM fecha) = :ann
+                   AND codigo_serie = :serie
+                   AND codigo_tiquete_color = :color"
+            );
+            $stmt_dup->execute([
+                ':ann' => $ann,
+                ':serie' => $codigo_serie,
+                ':color' => $codigo_tiquete_color
+            ]);
+
+            if ((int)$stmt_dup->fetchColumn() > 0) {
+                $mensajeError = "La serie y color ya fueron registrados para el año " . $ann . ".";
+                break;
+            }
+
+            // Existencia inicial igual al tiraje del lote (nunca inflada ni negativa)
+            $existencia_inicial = $tiraje;
+
+            $stmt_ins = $dblink->prepare(
+                "INSERT INTO inventario_tiquete (
+                    fecha, codigo_proveedor, codigo_serie, tiraje, numero_inicio, numero_fin,
+                    descripcion, codigo_estatus, costo, total, precio_publico, existencia, codigo_tiquete_color
+                 ) VALUES (
+                    :fecha, :proveedor, :serie, :tiraje, :num_ini, :num_fin,
+                    :descripcion, :estatus, :costo, :total, :precio_pub, :existencia, :color
+                 )"
+            );
+            $ok = $stmt_ins->execute([
+                ':fecha' => $fecha,
+                ':proveedor' => $codigo_proveedor,
+                ':serie' => $codigo_serie,
+                ':tiraje' => $tiraje,
+                ':num_ini' => $numero_inicio,
+                ':num_fin' => $numero_fin,
+                ':descripcion' => $descripcion,
+                ':estatus' => $codigo_estatus,
+                ':costo' => $costo,
+                ':total' => $total,
+                ':precio_pub' => $precio_publico,
+                ':existencia' => $existencia_inicial,
+                ':color' => $codigo_tiquete_color
+            ]);
+
+            if ($ok) {
+                $respuestaOK = true;
+                $mensajeError = "Registro guardado correctamente.";
+            } else {
+                $mensajeError = "No se pudo guardar el registro en la base de datos.";
+            }
+            break;
+
+        case 'EditarRegistro':
+            $id_inv = limpiarEntero($_POST['id_user'] ?? 0);
+            $descripcion = trim((string)($_POST['txtDescripcion'] ?? ''));
+            $codigo_estatus = trim((string)($_POST['lstestatus'] ?? '01'));
+            $costo = limpiarDecimal($_POST['txtCosto'] ?? 0);
+            $total = limpiarDecimal($_POST['txtTotal'] ?? 0);
+            $precio_publico = limpiarDecimal($_POST['txtPrecioPublico'] ?? 0);
+
+            if ($id_inv <= 0 || $descripcion === '') {
+                $mensajeError = "Datos insuficientes para actualizar el lote.";
+                break;
+            }
+
+            $stmt_upd = $dblink->prepare(
+                "UPDATE inventario_tiquete
+                 SET descripcion = :descripcion,
+                     costo = :costo,
+                     total = :total,
+                     precio_publico = :precio_pub,
+                     codigo_estatus = :estatus
+                 WHERE id_ = :id_inv"
+            );
+            $ok = $stmt_upd->execute([
+                ':descripcion' => $descripcion,
+                ':costo' => $costo,
+                ':total' => $total,
+                ':precio_pub' => $precio_publico,
+                ':estatus' => $codigo_estatus,
+                ':id_inv' => $id_inv
+            ]);
+
+            if ($ok) {
+                $respuestaOK = true;
+                $mensajeError = "Registro actualizado correctamente.";
+            } else {
+                $mensajeError = "No se pudo actualizar el registro en la base de datos.";
+            }
+            break;
+
+        default:
+            $mensajeError = "Esta acción no se encuentra disponible.";
+            break;
+    }
+} elseif ($errorDbConexion == true) {
+    $mensajeError = "No se puede establecer conexión con la base de datos.";
+}
+
+if ($accion === "BuscarPorId") {
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+} else {
+    echo json_encode(array(
+        "respuesta" => $respuestaOK,
+        "mensaje" => $mensajeError,
+        "contenido" => $contenidoOK
+    ), JSON_UNESCAPED_UNICODE);
+}

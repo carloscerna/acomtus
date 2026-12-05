@@ -2,136 +2,203 @@
 
 {% extends 'default_layout.html' %}
 
+{% block extraCSS %}
+<style>
+  #listado th,
+  #listado td {
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+</style>
+{% endblock %}
+
 {% block javascripts %}
-    <!-- JS para esta página. -->
-    <script type="text/JavaScript" src="js/main_inventario_tiquete.js"></script>
-    <script>   
-        (function(){
-            function removeAccents ( data ) {
-                if ( data.normalize ) {
-                    // Use I18n API if avaiable to split characters and accents, then remove
-                    // the accents wholesale. Note that we use the original data as well as
-                    // the new to allow for searching of either form.
-                    return data +' '+ data
-                        .normalize('NFD')
-                        .replace(/[\u0300-\u036f]/g, '');
-                }
-              
-                return data;
-            }
-              
-            var searchType = jQuery.fn.DataTable.ext.type.search;
-              
-            searchType.string = function ( data ) {
-                return ! data ?
-                    '' :
-                    typeof data === 'string' ?
-                        removeAccents( data ) :
-                        data;
-            };
-              
-            searchType.html = function ( data ) {
-                return ! data ?
-                    '' :
-                    typeof data === 'string' ?
-                        removeAccents( data.replace( /<.*?>/g, '' ) ) :
-                        data;
-            };
-              
-            }());
-    </script>
+<script type="text/javascript" src="js/main_inventario_tiquete.js"></script>
+<script>
+  (function () {
+    function removeAccents(data) {
+      if (data && data.normalize) {
+        return data + " " + data.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+      return data;
+    }
+
+    var searchType = jQuery.fn.DataTable.ext.type.search;
+    searchType.string = function (data) {
+      return !data ? "" : typeof data === "string" ? removeAccents(data) : data;
+    };
+    searchType.html = function (data) {
+      return !data ? "" : typeof data === "string" ? removeAccents(data.replace(/<.*?>/g, "")) : data;
+    };
+  })();
+</script>
 {% endblock %}
 
 {% block contenidos %}
-<!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
-    <!-- Content Header (Page header) -->
-    <section class="content-header p-0"  style="background-color: rgb(234, 236, 238);">
-      <div class="container-fluid">
-        <div class="row">
-          <div class="col-sm-6">
-            <h4></h4>
-          </div>
-          <div class="col-sm-6">
-            <ol class="breadcrumb float-sm-right">
-              <li class="breadcrumb-item"><a href="inventario_tiquete.php">Home</a></li>
-              <li class="breadcrumb-item active">Busqueda</li>
-            </ol>
-          </div>
+  <section class="content-header p-2" style="background-color: rgb(234, 236, 238);">
+    <div class="container-fluid">
+      <div class="row align-items-center">
+        <div class="col-sm-6">
+          <h4 class="m-0 text-dark"><i class="fas fa-boxes mr-1"></i> Inventario de Tiquetes</h4>
         </div>
-      </div><!-- /.container-fluid -->
-    </section>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right m-0">
+            <li class="breadcrumb-item"><a href="inventario_tiquete.php">Home</a></li>
+            <li class="breadcrumb-item active">Inventario</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <!-- Small boxes (Stat box) -->
-  <section class="col col-sm-12 col-md-12 col-lg-12 col-xl-12 m-auto" id="">
-    <div class="card m-auto">
+  <section class="content pt-2">
+    <div class="card shadow-sm">
       <div class="card-header bg-gradient-navy">
-        <h3 class="card-title"><i class="fas fa-ticket-alt nav-icon"></i> Inventario Series - Tiquete</h3>
-        <!-- /.card-tools -->
+        <h3 class="card-title"><i class="fas fa-ticket-alt mr-1"></i> Inventario Series - Tiquete</h3>
         <div class="card-tools">
-          <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i>
+          <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Minimizar">
+            <i class="fas fa-minus"></i>
           </button>
         </div>
       </div>
-        <!-- /.PARA LA BUSQUEDA MODIFICANDO EL FILTER SEARCH -->
-        <div class="card-body">
-          <div class="form-group">
-            <div class="row">
-                <div class="col-lg-10">
-                    <div class="input-group">
-                        <input type="text" class="global_filter form-control" id="global_filter" placeholder="Ingresar dato a buscar">
-                        <span class="input-group-addon"><i class="fa fa-search"></i></span>
-                    </div>
+
+      <div class="card-body">
+        <div class="mb-3 bg-light p-2 rounded border">
+          <div class="d-flex justify-content-between small font-weight-bold text-muted mb-1">
+            <span id="EstadoProcesoInventario">Listo para cargar inventario</span>
+            <span>Estado de inventario</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div id="BarraProcesoInventario" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="row align-items-center">
+            <div class="col-lg-10 mb-2 mb-lg-0">
+              <div class="input-group">
+                <div class="input-group-prepend">
+                  <span class="input-group-text"><i class="fa fa-search"></i></span>
                 </div>
-                <div class="col-lg-2">
-                    <button class="btn btn-success" style="width:100%" data-toggle="tooltip" data-placement="top" title="Nuevo" id = "goNuevoUser">
-                      <span class="fas fa-ticket-alt"> Nuevo </span>
-                    </button>
-                </div>
+                <input type="text" class="global_filter form-control" id="global_filter" placeholder="Buscar por descripción, serie, color o fecha...">
+              </div>
+            </div>
+            <div class="col-lg-2">
+              <button type="button" class="btn btn-success btn-block" data-toggle="tooltip" data-placement="top" title="Nuevo Lote" id="goNuevoUser">
+                <i class="fas fa-plus-circle mr-1"></i> Nuevo
+              </button>
+              <!-- A la par del botón Nuevo -->
+              <button type="button" class="btn btn-info" id="btnAuditarSerie" data-toggle="modal" data-target="#modalAuditarSerie">
+                <i class="fas fa-search-dollar"></i> Auditar Serie
+              </button>
             </div>
           </div>
-          <div class="table-responsive display responsive nowrap">
-            <table id="listado" class="table table-hover table-striped">
-              <thead>
-                  <tr>
-                    <th>Acción</th>
-                    <th>Id</th>
-                    <th>Fecha</th>
-                    <th>Descripción</th>
-                    <th>Serie</th>
-                    <th>Color</th>
-                    <th>Tiraje</th>
-                    <th>Existencia</th>
-                    <th>Estatus</th>
-                  </tr>                
-              </thead>
-                <tbody id="listadoOk">
-                </tbody>
-                <tfoot>
-                  <tr>
-                  <th>Acción</th>
-                  <th>Id</th>
+        </div>
+
+        <div class="table-responsive">
+          <table id="listado" class="table table-hover table-striped table-sm dt-responsive nowrap w-100">
+            <thead class="thead-light">
+              <tr>
+                <th class="text-center" style="width: 60px;">Acción</th>
+                <th>Id</th>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Serie</th>
+                <th>Color</th>
+                <th class="text-right">Tiraje</th>
+                <th class="text-right">Existencia</th>
+                <th>Estatus</th>
+              </tr>
+            </thead>
+            <tbody id="listadoOk"></tbody>
+            <tfoot class="bg-light">
+              <tr>
+                <th class="text-center">Acción</th>
+                <th>Id</th>
+                <th>Fecha</th>
+                <th>Descripción</th>
+                <th>Serie</th>
+                <th>Color</th>
+                <th class="text-right">Tiraje</th>
+                <th class="text-right">Existencia</th>
+                <th>Estatus</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-footer bg-gradient-cyan p-2 text-center text-white small">
+        Control de existencias de series y talonarios
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Modal Auditar Serie -->
+<div class="modal fade" id="modalAuditarSerie" tabindex="-1" role="dialog" aria-labelledby="lblAuditarSerie" aria-hidden="true">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title" id="lblAuditarSerie">Auditoría de Serie y Existencia Real</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="row align-items-end mb-3">
+          <div class="col-md-5">
+            <label for="selectSerieAuditoria">Serie activa (<code>codigo_estatus = '01'</code>)</label>
+            <select id="selectSerieAuditoria" class="form-control">
+              <option value="">Seleccione una serie...</option>
+            </select>
+          </div>
+          <div class="col-md-7">
+            <div class="border rounded p-2 bg-light small" id="resumenSerieAuditoria">
+              <strong>Tiraje:</strong> <span id="audTiraje">0</span> |
+              <strong>Existencia actual:</strong> <span id="audExistenciaActual">0</span> |
+              <strong>Total vendido (auditado):</strong> <span id="audTotalVendido">0</span> |
+              <strong>Existencia real calculada:</strong> <span id="audExistenciaReal" class="font-weight-bold text-primary">0</span>
+            </div>
+          </div>
+        </div>
+
+          <div class="table-responsive border rounded" style="max-height: 420px; overflow-y: auto;">
+            <table class="table table-bordered table-striped table-sm mb-0" id="tablaAuditoriaSerie">
+              <thead class="thead-dark" style="position: sticky; top: 0; z-index: 2;">
+                <tr>
                   <th>Fecha</th>
-                  <th>Descripción</th>
-                  <th>Serie</th>
-                  <th>Color</th>
-                  <th>Existencia Inicial</th>
-                  <th>Existencia Actual</th>
-                  <th>Estatus</th>
-                  </tr>
-                </tfoot>
+                  <th>N.º Control</th>
+                  <th>ID Talonario</th>
+                  <th>Rango (Desde - Hasta)</th>
+                  <th class="text-right">Asignado</th>
+                  <th class="text-right">Devuelto / Cola</th>
+                  <th class="text-right">Vendidos</th>
+                  <th>Estatus Asig.</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="8" class="text-center text-muted">Seleccione una serie activa para ver el detalle.</td>
+                </tr>
+              </tbody>
             </table>
           </div>
-        </div> <!-- /.card-body -->
-          <!-- /.CARD  footer -->
-          <div class="card-footer bg-gradient-cyan p-0 d-flex justify-content-center">
+      </div>
 
-         </div>
-    </div>      <!-- /.card -->
-  </section>
-</div> <!-- /.content-Wrapper, Contains page content. -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-success" id="btnActualizarExistenciaReal" disabled>
+          <i class="fas fa-sync-alt"></i> Actualizar Existencia Real (Tiraje - Vendidos)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block loginUser %}
-<!--	{% include 'layout-login-user.html' %} -->
+<!-- {% include 'layout-login-user.html' %} -->
 {% endblock %}

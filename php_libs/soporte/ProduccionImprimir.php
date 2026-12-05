@@ -1,170 +1,207 @@
 <?php
-//session_name('demoUI');
-//session_start();
-// limpiar cache.
 clearstatcache();
-// Script para ejecutar AJAX
-// cambiar a utf-8.
-header("Content-Type: text/html;charset=iso-8859-1");
-// Insertar y actualizar tabla de usuarios
-sleep(0);
-// Inicializamos variables de mensajes y JSON
+header("Content-Type: application/json; charset=UTF-8");
+
+$path_root = trim($_SERVER['DOCUMENT_ROOT']);
+include($path_root . "/acomtus/includes/mainFunctions_conexion.php");
+include($path_root . "/acomtus/includes/funciones.php");
+
 $respuestaOK = false;
-$mensajeError = "No se puede ejecutar la aplicaci�n";
+$mensajeError = "No se puede ejecutar la aplicación.";
 $contenidoOK = "";
 $totalProduccionOK = 0;
 $codigo_produccion = 0;
 $CantidadtiqueteOK = 0;
-$lista = "";
 $arreglo = array();
 $datos = array();
-$listado = array("0","1","2","3","4","5","6","7");
-// ruta de los archivos con su carpeta
-    $path_root=trim($_SERVER['DOCUMENT_ROOT']);    
-// Incluimos el archivo de funciones y conexi�n a la base de datos
-    include($path_root."/acomtus/includes/mainFunctions_conexion.php");
-    include($path_root."/acomtus/includes/funciones.php");
-// Validar conexi�n con la base de datos
-if($errorDbConexion == false){
-	// Validamos qe existan las variables post
-	if(isset($_POST) && !empty($_POST)){
-		if(!empty($_POST['accion_buscar'])){
-			$_POST['accion'] = $_POST['accion_buscar'];
-		}
-		// Verificamos las variables de acci�n
-		switch ($_POST['accion']) {
-		    case 'BuscarProduccionPorRuta':
-                # buscar en la tabla catalogo_ruta.
-                    $fecha = $_POST["fecha"];
-                    $fecha_ = cambiaf_a_normal($_POST["fecha"]);
-                // armando el Query.
-                    $query = "SELECT id_ruta, codigo, descripcion FROM catalogo_ruta  WHERE codigo_estatus = '01' ORDER BY codigo";
-                // Ejecutamos el Query.
-                    $codigo_ruta = array();
-                    $consulta = $dblink -> query($query);
-                // crear matriz
-                while($listado = $consulta -> fetch(PDO::FETCH_BOTH))
-                {
-                    $codigo_ruta[] = $listado['id_ruta'];
-                    $descripcion_ruta[] = $listado['descripcion'];
-                }
-                // armando el Query. PARA LA TABLA INVENTARIO TIQUETE..
-               /* $query = "SELECT it.id_, it.codigo_serie, it.precio_publico, it.existencia,
-                        cat_ts.descripcion as nombre_serie,
-                        cat_tc.descripcion as tiquete_color
-                        FROM inventario_tiquete it
-                        INNER JOIN catalogo_tiquete_serie cat_ts ON cat_ts.id_ = it.codigo_serie
-                        INNER JOIN catalogo_tiquete_color cat_tc On cat_tc.id_ = it.codigo_tiquete_color
-                            ORDER BY precio_publico";*/
-                 $query = "SELECT DISTINCT cat_tc.id_ as id_tiquete_color, cat_tc.descripcion as tiquete_color, it.precio_publico
-                                FROM catalogo_tiquete_color cat_tc
-                                    INNER JOIN inventario_tiquete it ON cat_tc.id_ = it.codigo_tiquete_color
-                                        ORDER BY it.precio_publico";
-                // Ejecutamos el Query.
-                    $id_tiquete_color = array(); $precio_publico_ = array(); $nombre_serie = array(); $tiquete_color = array();
-                    $consulta = $dblink -> query($query);
-                // crear matriz
-                while($listado = $consulta -> fetch(PDO::FETCH_BOTH))
-                {
-                    $id_tiquete_color[] = $listado['id_tiquete_color'];
-                    $precio_publico[] = $listado['precio_publico'];
-                    //$nombre_serie[] = $listado['nombre_serie'];
-                    $tiquete_color[] = $listado['tiquete_color'];
-                }
-                // CREAR MATRIZ UNIENDO LA RUTA CON EL PRECIO PUBLICO DE CADA TIQUETE.
-                $codigo_ruta_precio = array(); $descripcion_ruta_ = array(); $precio_publico_ = array(); $nombre_serie_ = array(); $tiquete_color_ = array();
-                for ($Hj=0; $Hj < count($codigo_ruta); $Hj++) { // tabla CATALOGO RUTA.
-                    for ($jj=0; $jj < count($precio_publico); $jj++) {   // TABLA CATALOGO INVENTARIO TIQUETE.
 
-                        // Verificar que sólo se genere ruta y único precio público.
-                        //$codigo_ruta_precio[] = $codigo_ruta[$Hj] . $id_it[$jj];
-                        $codigo_ruta_precio[] = $codigo_ruta[$Hj] . $id_tiquete_color[$jj];
-                        $descripcion_ruta_[] = $descripcion_ruta[$Hj];
-                        $precio_publico_[] = $precio_publico[$jj];
-                        //$nombre_serie_[] = $nombre_serie[$jj];
-                        $tiquete_color_[] = $tiquete_color[$jj];
+function obtenerEstiloColorTiquete(string $nombreColor): string
+{
+    $normalizado = mb_strtolower(trim($nombreColor), 'UTF-8');
+
+    $paleta = array(
+        'amarillo' => 'background-color: #fff3cd; color: #212529; font-weight: 700; border-radius: 4px;',
+        'rosado'   => 'background-color: #f8d7da; color: #212529; font-weight: 700; border-radius: 4px;',
+        'blanco'   => 'background-color: #ffffff; color: #212529; font-weight: 700; border: 1px solid #ced4da; border-radius: 4px;',
+        'verde'    => 'background-color: #d4edda; color: #155724; font-weight: 700; border-radius: 4px;',
+        'azul'     => 'background-color: #cce5ff; color: #004085; font-weight: 700; border-radius: 4px;',
+    );
+
+    return $paleta[$normalizado] ?? 'background-color: #e9ecef; color: #212529; font-weight: 600; border-radius: 4px;';
+}
+
+$accion = '';
+if (isset($_POST) && !empty($_POST)) {
+    if (!empty($_POST['accion_buscar'])) {
+        $accion = trim((string)$_POST['accion_buscar']);
+    } elseif (!empty($_POST['accion'])) {
+        $accion = trim((string)$_POST['accion']);
+    }
+}
+
+if ($errorDbConexion == false) {
+    if ($accion !== '') {
+        switch ($accion) {
+            case 'BuscarProduccionPorRuta':
+                $fecha_raw = isset($_POST["fecha"]) ? trim((string)$_POST["fecha"]) : '';
+                $timestamp = ($fecha_raw !== '') ? strtotime($fecha_raw) : false;
+
+                if ($timestamp === false) {
+                    $mensajeError = "Fecha no válida.";
+                    break;
+                }
+
+                $fecha_sql = date('Y-m-d', $timestamp);
+                $fecha_ = cambiaf_a_normal($fecha_sql);
+
+                // 1. Rutas activas
+                $stmt_rutas = $dblink->prepare(
+                    "SELECT id_ruta, codigo, descripcion
+                     FROM catalogo_ruta
+                     WHERE codigo_estatus = '01'
+                     ORDER BY codigo"
+                );
+                $stmt_rutas->execute();
+                $rutas = $stmt_rutas->fetchAll(PDO::FETCH_ASSOC);
+
+                // 2. Colores y precios públicos distintos en inventario
+                $stmt_colores = $dblink->prepare(
+                    "SELECT DISTINCT cat_tc.id_ AS id_tiquete_color,
+                                    TRIM(cat_tc.descripcion) AS tiquete_color,
+                                    it.precio_publico
+                     FROM catalogo_tiquete_color cat_tc
+                     INNER JOIN inventario_tiquete it ON cat_tc.id_ = it.codigo_tiquete_color
+                     ORDER BY it.precio_publico"
+                );
+                $stmt_colores->execute();
+                $colores_precio = $stmt_colores->fetchAll(PDO::FETCH_ASSOC);
+
+                // 3. Una sola consulta de producción con serie asociada
+                $stmt_prod = $dblink->prepare(
+                    "SELECT pro.id_,
+                            pro.total_ingreso,
+                            pro.codigo_ruta,
+                            pro.codigo_tiquete_color,
+                            COALESCE(
+                                STRING_AGG(DISTINCT TRIM(cat_ts.descripcion), ', ' ORDER BY TRIM(cat_ts.descripcion)),
+                                TRIM(cat_ts_directa.descripcion),
+                                ''
+                            ) AS series
+                     FROM produccion pro
+                     LEFT JOIN produccion_asignado pa ON pa.codigo_produccion = pro.id_
+                     LEFT JOIN inventario_tiquete it ON it.id_ = COALESCE(pa.codigo_inventario_tiquete, pro.codigo_inventario_tiquete)
+                     LEFT JOIN catalogo_tiquete_serie cat_ts ON cat_ts.id_ = it.codigo_serie
+                     LEFT JOIN inventario_tiquete it_dir ON it_dir.id_ = pro.codigo_inventario_tiquete
+                     LEFT JOIN catalogo_tiquete_serie cat_ts_directa ON cat_ts_directa.id_ = it_dir.codigo_serie
+                     WHERE pro.fecha = :fecha
+                     GROUP BY pro.id_, pro.total_ingreso, pro.codigo_ruta, pro.codigo_tiquete_color, cat_ts_directa.descripcion
+                     ORDER BY pro.codigo_ruta, pro.id_ ASC"
+                );
+                $stmt_prod->execute([':fecha' => $fecha_sql]);
+                $producciones_fecha = $stmt_prod->fetchAll(PDO::FETCH_ASSOC);
+
+                // Agrupar IDs y series por clave exacta "id_ruta|id_tiquete_color"
+                $mapa_produccion = array();
+                foreach ($producciones_fecha as $prod) {
+                    $clave = trim((string)$prod['codigo_ruta']) . "|" . trim((string)$prod['codigo_tiquete_color']);
+
+                    if (!isset($mapa_produccion[$clave])) {
+                        $mapa_produccion[$clave] = array(
+                            'ids' => array(),
+                            'series' => array()
+                        );
+                    }
+
+                    $mapa_produccion[$clave]['ids'][] = $prod['id_'];
+
+                    $serie_val = trim((string)$prod['series']);
+                    if ($serie_val !== '') {
+                        foreach (explode(',', $serie_val) as $s_item) {
+                            $s_limpia = trim($s_item);
+                            if ($s_limpia !== '' && !in_array($s_limpia, $mapa_produccion[$clave]['series'], true)) {
+                                $mapa_produccion[$clave]['series'][] = $s_limpia;
+                            }
+                        }
                     }
                 }
-               // print_r($codigo_ruta_precio);
-                // CONSULTA FOR INVENTARIO TIQUETE.
-                for ($Hj=0; $Hj < count($codigo_ruta_precio); $Hj++) { // MATRIZ CATALOGO RUTA Y INVENTARIO TIQUETE..
-                   /*  $query = "SELECT pro.id_, pro.total_ingreso, pro.codigo_ruta
-                      FROM produccion pro WHERE fecha = '$fecha' and concat(codigo_ruta,codigo_inventario_tiquete) = '$codigo_ruta_precio[$Hj]'
-                      ORDER BY pro.codigo_ruta, pro.id_ ASC";*/
-                    $query = "SELECT pro.id_, pro.total_ingreso, pro.codigo_ruta
-                      FROM produccion pro WHERE fecha = '$fecha' and concat(codigo_ruta,codigo_tiquete_color) = '$codigo_ruta_precio[$Hj]'
-                      ORDER BY pro.codigo_ruta, pro.id_ ASC";
-                        $consulta = $dblink -> query($query);
-                    // Validar si hay registros.
-						if($consulta -> rowCount() != 0){
-                        // Crear matriz para poder tomar dos valores
-                            $ProduccionDesdeHasta = array(); $ProduccionDesde = 0; $ProduccionHasta = 0;
-                        // Recorriendo la Tabla con PDO::
-                            while($listado = $consulta -> fetch(PDO::FETCH_BOTH))
-                            {
-                                $ProduccionDesdeHasta[] = $listado["id_"];
-                            }   // WHILE DE LA CONSULTA PRODUCCIÓN.
-                            // PASAR VALOR PRIMERO Y ÚLTIMO DE LA MATRIZ A LAS VARIALBES.
-                                $ProduccionDesde = reset($ProduccionDesdeHasta);
-                                $ProduccionHasta = end($ProduccionDesdeHasta);
-                                $ProduccionCantidad = count($ProduccionDesdeHasta);
-                                $totalProduccionOK = $totalProduccionOK + $ProduccionCantidad;
-                        }   // IF DE LA CONSULTA PRODUCCION.
-                    // DAR VALORES A VARIABLES.
-                        // ESTILO
-                        $estilo_l = 'style="padding: 0px; font-size: large; color:black; text-align: left;"';
-                        $estilo_c = 'style="padding: 0px; font-size: large; color:black; text-align: center;"';
-                        $estilo_r = 'style="padding: 0px; font-size: x-large; color:black; text-align: right;"';
-                        // CUANDO YA SE HA CALCULADO LA PRODUCCIÓN ASIGNADA.
-                        // Validar si hay registros.
-						if($consulta -> rowCount() != 0){
-                            // convertir la matriz $ProduccionDesdeHasta
-                            $separado_por_comas = implode(",", $ProduccionDesdeHasta);
-                            // cambiar el color de la fila.
-                                $contenidoOK .= "<tr>
-                                <td $estilo_c><a data-accion=ProduccionImprimir data-toggle=tooltip data-placement=left title='Controles' href=$separado_por_comas style='color: black;'><span class='fal fa-print'></span></a>
-                                <td $estilo_l>$fecha_
-                                <td $estilo_l>$descripcion_ruta_[$Hj]
-                                <td $estilo_c>$ProduccionCantidad
-                                <td>
-                                <td $estilo_c>$tiquete_color_[$Hj]
-                                <td $estilo_c>$ $precio_publico_[$Hj]
-                                <td $estilo_r><input type=button class='btn btn-info btn-md' value='#' data-toggle=tooltip data-placement=left title='$separado_por_comas'>
-                                <td><input type=hidden value=$separado_por_comas id=NControl name=NControl>
-                                ";
+
+                $estilo_l = 'style="padding: 4px 8px; font-size: 1rem; color: black; text-align: left; vertical-align: middle;"';
+                $estilo_c = 'style="padding: 4px 8px; font-size: 1rem; color: black; text-align: center; vertical-align: middle;"';
+                $estilo_r = 'style="padding: 4px 8px; font-size: 1.1rem; color: black; text-align: right; vertical-align: middle;"';
+
+                foreach ($rutas as $ruta) {
+                    $id_ruta = trim((string)$ruta['id_ruta']);
+                    $desc_ruta = htmlspecialchars(trim((string)$ruta['descripcion']), ENT_QUOTES, 'UTF-8');
+
+                    foreach ($colores_precio as $cp) {
+                        $id_color = trim((string)$cp['id_tiquete_color']);
+                        $clave = $id_ruta . "|" . $id_color;
+
+                        if (!empty($mapa_produccion[$clave]['ids'])) {
+                            $ids_grupo = $mapa_produccion[$clave]['ids'];
+                            $series_texto = !empty($mapa_produccion[$clave]['series'])
+                                ? implode(", ", $mapa_produccion[$clave]['series'])
+                                : "";
+
+                            $cantidad_grupo = count($ids_grupo);
+                            $totalProduccionOK += $cantidad_grupo;
+                            $separado_por_comas = implode(",", $ids_grupo);
+
+                            $href_attr = htmlspecialchars($separado_por_comas, ENT_QUOTES, 'UTF-8');
+                            $title_attr = htmlspecialchars($separado_por_comas, ENT_QUOTES, 'UTF-8');
+                            $fecha_txt = htmlspecialchars((string)$fecha_, ENT_QUOTES, 'UTF-8');
+                            $serie_txt = htmlspecialchars($series_texto, ENT_QUOTES, 'UTF-8');
+                            $color_raw = trim((string)$cp['tiquete_color']);
+                            $color_txt = htmlspecialchars($color_raw, ENT_QUOTES, 'UTF-8');
+                            $estilo_color_badge = obtenerEstiloColorTiquete($color_raw);
+                            $precio_txt = htmlspecialchars(number_format((float)$cp['precio_publico'], 2), ENT_QUOTES, 'UTF-8');
+
+                            $contenidoOK .= "<tr>
+                                <td {$estilo_c}><a data-accion=\"ProduccionImprimir\" data-toggle=\"tooltip\" data-placement=\"left\" title=\"Imprimir controles ({$title_attr})\" href=\"{$href_attr}\" style=\"color: black;\"><span class=\"fal fa-print\"></span></a></td>
+                                <td {$estilo_l}>{$fecha_txt}</td>
+                                <td {$estilo_l}>{$desc_ruta}</td>
+                                <td {$estilo_c}>{$cantidad_grupo}</td>
+                                <td {$estilo_c}><strong>{$serie_txt}</strong></td>
+                                <td {$estilo_c}><span class=\"px-2 py-1 d-inline-block\" style=\"{$estilo_color_badge}\">{$color_txt}</span></td>
+                                <td {$estilo_c}>$ {$precio_txt}</td>
+                                <td {$estilo_r}><button type=\"button\" class=\"btn btn-info btn-sm\" data-toggle=\"tooltip\" data-placement=\"left\" title=\"{$title_attr}\">#</button></td>
+                            </tr>";
                         }
-                     }   // FOR DE LA TABLA CATALOGO RUTA Y INVENTARIO TIQUETE..
-                    // 
-                     // quite la serie del la tabla <td $estilo_c>$nombre_serie_[$Hj]
-                    //
-                    $respuestaOK = true;
-                    $mensajeError = "Producción Encontrada.";
-                break;       
-			default:
-				$mensajeError = 'Esta acci�n no se encuentra disponible';
-			break;
-		}
-	}
-	else{
-		$mensajeError = 'No se puede ejecutar la aplicaci�n';}
-}
-else{
-	$mensajeError = 'No se puede establecer conexi�n con la base de datos';}
-// Salida de la Array con JSON.
-	if($_POST["accion"] === "BuscarTodos" or $_POST["accion"] === ""){
-		echo json_encode($arreglo);	
-	}elseif(
-        $_POST["accion"] === "BuscarCodigo" or $_POST["accion"] === "BuscarPersonalMotorista" or $_POST["accion"] === "EditarRegistro"
-        ){
-		echo json_encode($datos);
-		}
-	else{
-		// Armamos array para convertir a JSON
-		$salidaJson = array("respuesta" => $respuestaOK,
-			"mensaje" => $mensajeError,
-            "contenido" => $contenidoOK,
-            "totalProduccion" => $totalProduccionOK,
-            "cantidadTiquete" => $CantidadtiqueteOK);
-		echo json_encode($salidaJson);
+                    }
+                }
+
+                $respuestaOK = true;
+                $mensajeError = ($totalProduccionOK > 0)
+                    ? "Producción encontrada."
+                    : "No hay producción registrada en la fecha seleccionada.";
+                break;
+
+            default:
+                $mensajeError = "Esta acción no se encuentra disponible.";
+                break;
+        }
+    } else {
+        $mensajeError = "No se puede ejecutar la aplicación.";
     }
-?>
+} else {
+    $mensajeError = "No se puede establecer conexión con la base de datos.";
+}
+
+if ($accion === "BuscarTodos" || $accion === "") {
+    echo json_encode($arreglo, JSON_UNESCAPED_UNICODE);
+} elseif (
+    $accion === "BuscarCodigo" ||
+    $accion === "BuscarPersonalMotorista" ||
+    $accion === "EditarRegistro"
+) {
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+} else {
+    $salidaJson = array(
+        "respuesta" => $respuestaOK,
+        "mensaje" => $mensajeError,
+        "contenido" => $contenidoOK,
+        "totalProduccion" => $totalProduccionOK,
+        "cantidadTiquete" => $CantidadtiqueteOK
+    );
+    echo json_encode($salidaJson, JSON_UNESCAPED_UNICODE);
+}
